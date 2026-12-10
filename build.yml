@@ -1,0 +1,34 @@
+name: Build Lunyx Executor
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  windows-release:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -A x64
+
+      - name: Build Release
+        run: cmake --build build --config Release --parallel
+
+      - name: Package portable app
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package | Out-Null
+          Copy-Item "build/Release/Lunyx Executor.exe" package/
+          Copy-Item README.md package/
+          Compress-Archive -Path package/* -DestinationPath "LunyxExecutor-Windows-Portable.zip" -Force
+
+      - name: Upload portable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: LunyxExecutor-Windows-Portable
+          path: LunyxExecutor-Windows-Portable.zip
+          if-no-files-found: error
